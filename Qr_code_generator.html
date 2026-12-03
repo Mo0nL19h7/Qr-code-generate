@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QR Code Color Customizer (Dark Theme)</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load qrcode.js library for reliable generation -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+        /* Base styles - Dark Theme */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #1f2937; /* Dark Slate Background (gray-900) */
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            padding-top: 2rem;
+            padding-bottom: 2rem;
+        }
+
+        /* Custom styles for the generated QR code container */
+        #qrcode {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-top: 1.5rem; 
+            padding: 1rem;
+            /* White background for the QR code display area, regardless of theme */
+            background-color: #ffffff; 
+            border-radius: 0.75rem; 
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.4), 0 4px 6px -2px rgba(0, 4, 16, 0.2);
+            min-height: 250px;
+            overflow: hidden;
+        }
+
+        /* Style the generated element (canvas) */
+        #qrcode > * {
+            /* Fix the size of the generated element */
+            width: 256px !important; 
+            height: 256px !important;
+        }
+        
+        /* Responsive styling for smaller screens */
+        @media (max-width: 640px) {
+            .text-3xl {
+                font-size: 1.875rem;
+            }
+        }
+    </style>
+</head>
+<body class="p-4">
+
+    <!-- Main Content Card (Dark) -->
+    <div class="w-full max-w-lg bg-gray-800 p-6 md:p-8 rounded-2xl shadow-2xl transition duration-300">
+
+        <!-- Header -->
+        <div class="flex justify-center items-center mb-6">
+            <h1 class="text-2xl md:text-3xl font-extrabold text-white">
+                🎨 QR Code Color Customizer
+            </h1>
+        </div>
+
+        <!-- Input Section -->
+        <div class="mb-6">
+            <label for="qrData" class="block text-sm font-medium text-gray-300 mb-2">
+                Data to Encode
+            </label>
+            <!-- Updated placeholder to simple google.com -->
+            <textarea id="qrData" rows="4" placeholder="e.g., https://www.google.com"
+                class="w-full p-3 border border-gray-600 rounded-lg focus:ring-indigo-500 focus:border-indigo-500 transition duration-150 ease-in-out resize-none shadow-sm bg-gray-700 text-white placeholder-gray-400"></textarea>
+        </div>
+
+        <!-- Advanced Settings: Color and Correction (LIST VIEW - Dark) -->
+        <div class="p-4 bg-gray-700 rounded-xl mb-6 border border-gray-600">
+            <h2 class="text-lg font-semibold text-white mb-4">Color & Error Correction</h2>
+            
+            <!-- List Container with vertical spacing and separators -->
+            <div class="space-y-4"> 
+                
+                <!-- Error Correction Level Selector -->
+                <div class="border-b border-gray-600 pb-4">
+                    <label for="qrECL" class="block text-sm font-medium text-gray-300 mb-1">
+                        Error Correction Level
+                    </label>
+                    <!-- Dark themed select -->
+                    <select id="qrECL" class="w-full p-2 border border-gray-600 rounded-lg shadow-sm focus:ring-indigo-500 focus:border-indigo-500 bg-gray-800 text-white">
+                        <option value="H">H (30% - High)</option>
+                        <option value="Q">Q (25% - Quartile)</option>
+                        <option value="M" selected>M (15% - Medium)</option>
+                        <option value="L">L (7% - Low)</option>
+                    </select>
+                </div>
+
+                <!-- Foreground Color Selector -->
+                <div class="border-b border-gray-600 pb-4">
+                    <label for="qrForeground" class="block text-sm font-medium text-gray-300 mb-1">
+                        Foreground Color (QR Modules)
+                    </label>
+                    <!-- Default value is black -->
+                    <input type="color" id="qrForeground" value="#000000" title="QR Code module color"
+                        class="w-full h-10 p-1 border border-gray-600 rounded-lg shadow-sm cursor-pointer bg-gray-800" />
+                </div>
+
+                <!-- Background Color Selector -->
+                <div>
+                    <label for="qrBackground" class="block text-sm font-medium text-gray-300 mb-1">
+                        Background Color (Transparent/White)
+                    </label>
+                    <!-- Dark themed color input -->
+                    <input type="color" id="qrBackground" value="#ffffff" title="Background color"
+                        class="w-full h-10 p-1 border border-gray-600 rounded-lg shadow-sm cursor-pointer bg-gray-800" />
+                </div>
+
+            </div>
+        </div>
+        
+        <!-- Action Button (Accent color) -->
+        <button id="generateBtn"
+            class="mt-4 w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 rounded-xl transition duration-300 ease-in-out transform hover:scale-105 shadow-md hover:shadow-lg focus:outline-none focus:ring-4 focus:ring-indigo-500 focus:ring-opacity-50">
+            Generate QR Code
+        </button>
+        
+        <!-- Progress Bar (Indeterminate - Hidden by default) -->
+        <div id="progressBar" class="h-1 bg-gray-700 rounded-full w-full hidden overflow-hidden shadow-lg my-4">
+            <!-- Animated div for the progress simulation -->
+            <div class="h-full bg-indigo-500 w-full animate-pulse"></div>
+        </div>
+
+        <!-- QR Code Display Area -->
+        <div id="qrcode">
+            <p class="text-gray-400 italic">Your QR code will appear here.</p>
+        </div>
+
+        <!-- Download Action Container -->
+        <div id="downloadAction" class="hidden mt-6 flex space-x-3">
+            <!-- Dark themed select -->
+            <select id="downloadFormat" class="flex-1 p-3 border border-gray-600 rounded-xl bg-gray-700 text-white focus:ring-indigo-500 focus:border-indigo-500 shadow-sm font-medium">
+                <option value="png">PNG (High Quality)</option>
+                <option value="jpeg">JPEG (Compressed)</option>
+            </select>
+            <!-- Download Button (Secondary accent color) -->
+            <button id="downloadBtn"
+                class="w-1/3 bg-teal-500 hover:bg-teal-600 text-white font-semibold py-3 px-6 rounded-xl transition duration-300 ease-in-out shadow-md focus:outline-none focus:ring-4 focus:ring-teal-500 focus:ring-opacity-50">
+                Download
+            </button>
+        </div>
+
+        <!-- Error/Status Message -->
+        <div id="statusMessage" class="mt-4 text-center text-red-400 font-medium hidden"></div>
+
+    </div>
+
+    <script>
+        // Get necessary DOM elements
+        const qrDataInput = document.getElementById('qrData');
+        const generateBtn = document.getElementById('generateBtn');
+        const qrcodeContainer = document.getElementById('qrcode');
+        const downloadAction = document.getElementById('downloadAction');
+        const downloadFormat = document.getElementById('downloadFormat');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const statusMessage = document.getElementById('statusMessage');
+        const qrECL = document.getElementById('qrECL');
+        const qrForeground = document.getElementById('qrForeground');
+        const qrBackground = document.getElementById('qrBackground');
+        const progressBar = document.getElementById('progressBar');
+
+        let currentData = "";
+        
+        // --- Utility Functions ---
+        
+        /**
+         * Clears the UI elements.
+         */
+        function clearUI() {
+            qrcodeContainer.innerHTML = '<p class="text-gray-400 italic">Your QR code will appear here.</p>';
+            downloadAction.classList.add('hidden');
+            statusMessage.classList.add('hidden');
+            progressBar.classList.add('hidden'); // Hide progress bar on clear/fail
+            currentData = "";
+        }
+
+        /**
+         * Displays a temporary status message in the dedicated status area.
+         */
+        function showStatus(message, isError = false) {
+            statusMessage.innerHTML = message;
+            statusMessage.classList.remove('hidden');
+
+            // Use darker theme colors for messages
+            statusMessage.classList.toggle('text-red-400', isError);
+            statusMessage.classList.toggle('text-indigo-400', !isError); 
+
+            setTimeout(() => {
+                statusMessage.classList.add('hidden');
+            }, 4500); 
+        }
+
+        // --- Core Functions ---
+
+        /**
+         * Generates and displays the QR code using user-selected parameters.
+         */
+        function generateQRCode() {
+            const data = qrDataInput.value.trim();
+            statusMessage.classList.add('hidden');
+            
+            // 1. Validation
+            if (!data) {
+                showStatus('Please enter data to encode before generating.', true);
+                clearUI();
+                return;
+            }
+
+            const ecl = qrECL.value;
+            const foregroundColor = qrForeground.value;
+            const backgroundColor = qrBackground.value;
+            
+            // Signature only uses relevant data now
+            const generationSignature = data + ecl + foregroundColor + backgroundColor;
+
+            if (generationSignature === currentData) {
+                showStatus('QR Code is already generated with these settings.');
+                return;
+            }
+            
+            // Show loading state and progress bar
+            generateBtn.textContent = 'Generating...';
+            generateBtn.disabled = true;
+            progressBar.classList.remove('hidden');
+
+            // 2. Clear old content
+            while (qrcodeContainer.firstChild) {
+                qrcodeContainer.removeChild(qrcodeContainer.firstChild);
+            }
+            
+            // 3. Define mapping for QR Code constants
+            const levelMap = {
+                'L': QRCode.CorrectLevel.L,
+                'M': QRCode.CorrectLevel.M,
+                'Q': QRCode.CorrectLevel.Q,
+                'H': QRCode.CorrectLevel.H,
+            };
+            
+            try {
+                const config = {
+                    text: data,
+                    width: 256,
+                    height: 256,
+                    // Use user-selected colors
+                    colorDark: foregroundColor,
+                    colorLight: backgroundColor,
+                    correctLevel: levelMap[ecl] || QRCode.CorrectLevel.M,
+                };
+
+                // Generate the QR code (it will create a <canvas> element inside qrcodeContainer)
+                new QRCode(qrcodeContainer, config);
+                
+                currentData = generationSignature;
+                downloadAction.classList.remove('hidden');
+                
+                // Update the *inner* background (div wrapper) to match the selected color
+                qrcodeContainer.style.backgroundColor = backgroundColor;
+
+            } catch (error) {
+                let errorMessage = 'Generation Failed: ';
+                let fixSuggestion = 'Try reducing the length of the data or changing the **Error Correction Level** to **L** (Low).';
+
+                if (error && error.message) {
+                    if (error.message.includes("code length overflow")) {
+                        errorMessage += "The input data is too large for the optimal QR Code size.";
+                    } 
+                    else {
+                         errorMessage += `An unexpected error occurred: ${error.message}.`;
+                    }
+                } else {
+                     errorMessage += "An unexpected error occurred. Please check your data and settings.";
+                }
+                
+                showStatus(`<span class="font-bold">${errorMessage}</span><br>${fixSuggestion}`, true);
+                clearUI(); 
+            } finally {
+                // Always hide the loading state
+                generateBtn.textContent = 'Generate QR Code';
+                generateBtn.disabled = false;
+                progressBar.classList.add('hidden');
+            }
+        }
+
+        /**
+         * Converts the Canvas QR code to a downloadable format (PNG or JPEG) and triggers the download.
+         */
+        function downloadQRCode() {
+            const format = downloadFormat.value;
+
+            if (!currentData) {
+                showStatus('Please generate a QR code first.', true);
+                return;
+            }
+
+            const canvasElement = qrcodeContainer.querySelector('canvas');
+            if (!canvasElement) {
+                showStatus('Error: Canvas element not found. Please try generating again.', true);
+                return;
+            }
+
+            const cleanData = qrDataInput.value.trim().substring(0, 20).replace(/[^a-zA-Z0-9]/g, '_');
+            const fileName = `qrcode_${cleanData || 'data'}.${format}`;
+            
+            const mimeType = format === 'png' ? 'image/png' : 'image/jpeg';
+            let dataURL;
+            
+            if (format === 'jpeg') {
+                dataURL = canvasElement.toDataURL(mimeType, 0.95); // JPEG quality 0.95
+            } else {
+                dataURL = canvasElement.toDataURL(mimeType); 
+            }
+            
+            // Trigger download
+            const link = document.createElement('a');
+            link.href = dataURL;
+            link.download = fileName;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        // --- Event Listeners ---
+        
+        // Generate button click
+        generateBtn.addEventListener('click', generateQRCode);
+        
+        // Download button click
+        downloadBtn.addEventListener('click', downloadQRCode);
+
+        // Input change (Generates on Enter key press)
+        qrDataInput.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) { 
+                e.preventDefault(); 
+                generateQRCode();
+            }
+        });
+        
+        // Generate on color or ECL change
+        qrECL.addEventListener('change', generateQRCode);
+        qrForeground.addEventListener('change', generateQRCode);
+        qrBackground.addEventListener('change', generateQRCode);
+
+
+        // Initialize with default value on load
+        window.onload = () => {
+            // Set default value to google.com
+            qrDataInput.value = "https://www.google.com";
+            // Set default foreground color to black
+            qrForeground.value = "#000000"; 
+            generateQRCode();
+        }
+
+    </script>
+</body>
+</html>
+
